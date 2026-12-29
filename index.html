@@ -281,11 +281,21 @@ window.addEventListener('beforeunload', evt => {
 
     }
 
+    // guardar antes de los toggles (toggleParacaidismo borra plazas y paseo del vuelo actual)
+    var plazasGuardadas = vuelo["plazas"];
+    var esPaseo = vuelo["paseo"] === true;
+
     //lo pongo siempre en modo paracaidismo
     toggleParacaidismo(false);
     toggleParacaidismo(true);
+
+    if (esPaseo) {
+      togglePaseo(true);
+    } else if (plazasGuardadas) {
+      saveVuelo("plazas", plazasGuardadas);
+    }
     
-    if (vuelo["plazas"]!=null && vuelo["plazas"]!=""){
+    if (!esPaseo && vuelo["plazas"]!=null && vuelo["plazas"]!=""){
       var plazas=vuelo["plazas"].split("|");
       console.log("P:"+plazas);
       console.log(plazas.length);
@@ -449,12 +459,21 @@ window.addEventListener('beforeunload', evt => {
         console.log(getCurrentVuelo());
     }
 
+    // Paseo y Paracaidismo son excluyentes. Paseo = sin plazas, y se anota "PASEO" en Observaciones al sincronizar.
+    function togglePaseo(val){
+      $('#paseoSwitch').prop('checked', val);
+      if (val) toggleParacaidismo(false);
+      saveVuelo("paseo", val);
+    }
+
     function toggleParacaidismo(val){
       
       
       if (val){
         $(".plazasRow").show();
         $('#paracaidismoSwitch').prop('checked', true);
+        $('#paseoSwitch').prop('checked', false);
+        saveVuelo("paseo", false);
       }else{
         $(".plazasRow").hide();
         //also set 0
@@ -887,6 +906,12 @@ function confirmDialog(title, message, handler){
 
       </div>                   
       <div class="form-row ocultable">
+        <div class="col-auto">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="paseoSwitch" onclick="togglePaseo(event.target.checked)">
+            <label class="form-check-label" for="paseoSwitch"><b>Paseo</b></label>
+          </div>          
+        </div>        
         <div class="col-auto">
           <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" id="paracaidismoSwitch" checked onclick="toggleParacaidismo(event.target.checked)">
